@@ -302,7 +302,7 @@ This event reports TTS generation. Audio may still be queued or discarded. For a
 ```
 
 ### api.event
-- `eventType`: `GAME_EVENT` or, after the upcoming backend rollout, `INTEGRATION_STATE`
+- `eventType`: `GAME_EVENT` or `INTEGRATION_STATE`
 - `sourceId`: stable integration source for `INTEGRATION_STATE` updates
 - `content`: event payload content  
 - `shouldGenerate`: whether AI should react  

@@ -601,7 +601,7 @@ components:
           enum: [INVALID_REQUEST, NOT_FOUND, UNAUTHORIZED, CONFLICT, RATE_LIMITED, DESKTOP_UNAVAILABLE]
         message: {type: string}
     Event:
-      description: Context ingestion. INTEGRATION_STATE is upcoming and requires the new backend rollout.
+      description: Replace the current game snapshot with GAME_EVENT or update one integration source with INTEGRATION_STATE.
       oneOf:
         - $ref: '#/components/schemas/GameContextEvent'
         - $ref: '#/components/schemas/IntegrationStateEvent'

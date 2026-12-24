@@ -139,7 +139,7 @@ The frame does not repeat `utteranceId` or the encoding. Resolve its `audioItemI
 
 Binary chunks consume the same contiguous `deliverySequence` as JSON avatar events. The JavaScript decoder rejects sequence numbers and sample offsets above `Number.MAX_SAFE_INTEGER`.
 
-The [client source on GitHub](https://github.com/novasquare-ailicia/ai_licia-core/blob/e6713b152eda9152789277e8673697c1d8d67872/packages/ai_licia-client/src/avatarProtocol.ts) includes `decodeAvatarBinaryAudioFrame`. When building from that revision, you can handle decoded frames with `LocalWebSocketClient.onBinaryAudio`. The [published npm version 1.6.0](/docs/public-api/local-websocket/avatar-protocol/#typed-contract) lacks these helpers.
+With [`ai_licia-client@1.7.0`](/docs/public-api/local-websocket/avatar-protocol/#typed-contract), use `LocalWebSocketClient.onBinaryAudio` to receive decoded frames. If you manage the WebSocket yourself, pass each binary message to `decodeAvatarBinaryAudioFrame`.
 
 ```typescript
 client.onBinaryAudio((frame) => {

@@ -5,7 +5,7 @@ weight: 10
 prev: /docs/sdk/ai-licia-client
 next: /docs/sdk/ai-licia-client/rest
 description: Install and initialize the ai_licia-client npm package.
-summary: npm install, environment variables, and the AiliciaClient constructor.
+summary: Install ai_licia-client and choose the Desktop WebSocket or REST client.
 ---
 
 ## Install
@@ -14,7 +14,13 @@ summary: npm install, environment variables, and the AiliciaClient constructor.
 npm install ai_licia-client
 ```
 
-## Configure
+## Choose a client
+
+For a portrait or avatar, use `LocalWebSocketClient` in version 1.7.0 or later. Follow the [TypeScript portrait example](/docs/public-api/local-websocket/avatar-protocol/#typed-contract) and approve `avatar.events.read` in Desktop. You can skip the REST credentials below.
+
+For REST and EventSub, use `AiliciaClient`. Keep your API key in a trusted environment and out of browser bundles.
+
+## Configure REST
 
 Set environment variables (recommended):
 

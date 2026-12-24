@@ -50,7 +50,7 @@ Blend multiple facts (within the 1,000-character limit) to give ai_licia plenty 
 
 Feed ai_licia a complete current snapshot. Sending context does not force an immediate response.
 
-> **Upcoming:** `INTEGRATION_STATE` requires the new backend rollout. Existing `GAME_EVENT` requests remain compatible. The new SDK helpers below require the next client release.
+The [integration state helpers](/docs/sdk/ai-licia-client/rest/#send-integration-state) are available in `ai_licia-client@1.7.0` and later.
 
 Context is assembled into two independent blocks:
 

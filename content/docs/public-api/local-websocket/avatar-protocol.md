@@ -87,7 +87,7 @@ Read `payload.acceptedProfiles` in `avatar.subscribed`, then apply the first `av
 
 ### Optional reactions
 
-For an expression change alongside the glow, send this subscription **in place of** the previous example. Use a direct JSON WebSocket client that understands the [emotion events](/docs/public-api/local-websocket/avatar-events/#avatar-reactions). Check [SDK coverage](#typed-contract) before using a schema validator.
+To add [emotion events](/docs/public-api/local-websocket/avatar-events/#avatar-reactions) alongside the glow, send this JSON subscription **in place of** the previous example or use the [TypeScript client](#typed-contract).
 
 ```json
 {
@@ -238,15 +238,101 @@ Codes are `not_authorized`, `invalid_request`, `unsupported_protocol_version`, `
 
 ## Typed contract
 
-The npm release `ai_licia-client@1.6.0` predates the avatar helpers. The [client source at `e6713b1`](https://github.com/novasquare-ailicia/ai_licia-core/tree/e6713b152eda9152789277e8673697c1d8d67872/packages/ai_licia-client) includes the baseline protocol, but its validator rejects `avatar.emotion.v1` even when marked optional. This also affects replies and snapshots listing that profile. For reactions, handle the JSON messages documented here directly.
+Install [`ai_licia-client@1.7.0`](https://www.npmjs.com/package/ai_licia-client/v/1.7.0) for typed subscriptions, event handlers, and validators. You can also send the JSON messages above directly.
 
-The baseline definitions and examples are available in the repository.
+```sh
+npm install ai_licia-client@1.7.0
+```
+
+This example runs in a browser on the computer running Desktop. Place the portrait anywhere on your page. Replace the image paths with your own artwork. The portrait glows while ai_licia speaks, even if [no reaction is available](/docs/public-api/local-websocket/avatar-events/#when-to-expect-a-reaction).
+
+```html
+<div id="portrait" role="img" aria-label="ai_licia"></div>
+<style>
+  #portrait {
+    width: 160px;
+    height: 160px;
+    background: center / contain no-repeat url("./neutral.png");
+  }
+  #portrait.speaking { filter: drop-shadow(0 0 8px #64eaff); }
+  #portrait[data-emotion="HAPPY"] { background-image: url("./happy.png"); }
+</style>
+```
+
+Bundle the TypeScript as a browser module and load it after the portrait element. Approve the avatar request in Desktop when prompted.
+
+```typescript
+import { LocalWebSocketClient } from 'ai_licia-client'
+
+const portrait = document.querySelector<HTMLElement>('#portrait')!
+let active: string | undefined
+let reaction: string | undefined
+
+function showSpeech(id?: string, playing = !!id) {
+  active = id
+  portrait.classList.toggle('speaking', playing)
+}
+function clearReaction() {
+  reaction = undefined
+  delete portrait.dataset.emotion
+}
+
+const client = new LocalWebSocketClient({
+  clientId: 'portrait-overlay',
+  webSocketFactory(url) {
+    const socket = new WebSocket(url)
+    socket.addEventListener('close', () => {
+      showSpeech()
+      clearReaction()
+    })
+    return socket
+  }
+})
+const welcome = await client.sendHello()
+if (!welcome.authorizedScopes?.includes('avatar.events.read')) {
+  await client.requestAccess({ scopes: ['avatar.events.read'] })
+}
+
+client.onEvent('avatar.state.snapshot', ({ activeUtterance: speech }) => {
+  clearReaction()
+  showSpeech(speech?.utteranceId, speech?.state === 'playing')
+})
+client.onEvent('avatar.speech.started', e => showSpeech(e.utteranceId))
+client.onEvent('avatar.speech.paused', e => {
+  if (active === e.utteranceId) showSpeech(active, false)
+})
+client.onEvent('avatar.speech.resumed', e => showSpeech(e.utteranceId))
+client.onEvent('avatar.speech.ended', e => {
+  if (active === e.utteranceId) showSpeech()
+})
+client.onEvent('avatar.emotion.started', e => {
+  if (active !== e.utteranceId) return
+  reaction = e.presentationId
+  portrait.dataset.emotion = e.avatarEmotion
+})
+client.onEvent('avatar.emotion.ended', e => {
+  if (reaction === e.presentationId) clearReaction()
+})
+
+await client.subscribeAvatar({
+  requestId: 'portrait-1',
+  protocolVersion: 1,
+  profiles: [
+    { id: 'avatar.speech.lifecycle.v1', required: true },
+    { id: 'avatar.emotion.v1', required: false }
+  ]
+})
+```
+
+Await `requestAccess` to receive the avatar grant. It contains a reconnect credential and no REST API key. The SDK's `access_granted` and `onAny` listeners only receive grants with an API key. Save `client.getReconnectCredential()` securely and pass it as `reconnectCredential` when creating the next client. Keep the credential out of your bundle and overlay URL.
+
+The package includes the schemas and fixtures in its `schema/` directory.
 
 - [`avatar-protocol.v1.schema.json`](https://github.com/novasquare-ailicia/ai_licia-core/blob/main/packages/ai_licia-client/schema/avatar-protocol.v1.schema.json)
 - [`avatar-integration-auth.v1.schema.json`](https://github.com/novasquare-ailicia/ai_licia-core/blob/main/packages/ai_licia-client/schema/avatar-integration-auth.v1.schema.json)
 - [`avatar-protocol.v1.fixtures.json`](https://github.com/novasquare-ailicia/ai_licia-core/blob/main/packages/ai_licia-client/schema/avatar-protocol.v1.fixtures.json)
 
-The repository’s `npm run simulator:avatar` serves baseline events, expression and action fixtures, and JSON PCM at `ws://127.0.0.1:51744`. Use Desktop to test Avatar Reactions, Opus, and binary delivery.
+To test locally, run `npm run simulator:avatar` from the [ai_licia-core repository](https://github.com/novasquare-ailicia/ai_licia-core) and add `port: 51744` to the client options above. The simulator sends a four-second speaking example with a `HAPPY` reaction. It also supports optional amplitude, expression and action fixtures, and silent PCM over JSON. Use Desktop to check actual reaction selection, Opus, and binary delivery.
 
 ## Adapter boundary
 

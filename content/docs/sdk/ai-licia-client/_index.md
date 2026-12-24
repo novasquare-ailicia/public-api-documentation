@@ -4,11 +4,11 @@ type: docs
 weight: 80
 prev: /docs/sdk
 next: /docs/sdk/ai-licia-client/getting-started
-description: Reference hub for the ai_licia TypeScript/JavaScript client for REST and EventSub streaming.
-summary: Install the npm client, call REST, and subscribe to the EventSub SSE stream.
+description: Reference for the ai_licia TypeScript and JavaScript client for Desktop avatars, REST, and EventSub.
+summary: Build a reactive portrait, send context, or subscribe to EventSub.
 ---
 
-TypeScript/JavaScript client for the ai_licia public API: send contextual events, trigger generations, and consume EventSub SSE.
+Use `ai_licia-client` to send context, trigger generations, and consume EventSub SSE. Starting with 1.7.0, you can also [build a reactive portrait](/docs/public-api/local-websocket/avatar-protocol/#typed-contract) using speech timing and optional Avatar Reactions from ai_licia Desktop.
 
 [View on npm](https://www.npmjs.com/package/ai_licia-client)
 
@@ -16,6 +16,7 @@ TypeScript/JavaScript client for the ai_licia public API: send contextual events
 
 {{< cards >}}
   {{< card link="/docs/sdk/ai-licia-client/getting-started" title="Getting started" subtitle="Install, configure, initialize" >}}
+  {{< card link="/docs/public-api/local-websocket/avatar-protocol" title="Desktop avatars" subtitle="Speech, portrait glow, and Avatar Reactions" >}}
   {{< card link="/docs/sdk/ai-licia-client/rest" title="REST usage" subtitle="sendEvent, triggerGeneration, and channel helpers" >}}
   {{< card link="/docs/sdk/ai-licia-client/eventsub" title="EventSub stream" subtitle="Unified SSE stream with filters" >}}
   {{< card link="/docs/sdk/ai-licia-client/legacy-chat-sse" title="Legacy chat SSE" subtitle="Public chat stream (deprecated)" >}}

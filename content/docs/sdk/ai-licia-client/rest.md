@@ -18,9 +18,7 @@ await client.sendEvent('Day 12, raining. Player at the farm.', 60);
 
 ## Send integration state
 
-> **Upcoming:** these helpers require the next SDK release and the new backend rollout.
-
-Each stable source replaces only its own entry. Entries are combined in a separate integration block; they do not overwrite game state.
+Starting with `ai_licia-client@1.7.0`, each integration can replace or clear its own entry. Updates leave the current game state and other sources intact.
 
 ```ts
 await client.sendIntegrationState('obs', 'Streaming. Scene: Gameplay.', 60);

@@ -11,17 +11,36 @@ summary: Methods, streams, and env vars at a glance.
 ## Exports
 
 - `AiliciaClient`
+- `LocalWebSocketClient` for [Desktop avatar events](/docs/public-api/local-websocket/avatar-protocol/#typed-contract)
+- `AvatarEmotion`, `AVATAR_EMOTIONS`, `validateAvatarProtocolMessage`, `validateAvatarProtocolSequence`, and `decodeAvatarBinaryAudioFrame`
 - `GenerationMode`
 - `GenerationOptions`
 - Public types from `./interfaces` (EventSub types, payloads, stream options, and chat types)
 
+## Desktop WebSocket methods
+
+These methods are available on `LocalWebSocketClient` in 1.7.0. For a speaking portrait, request only `avatar.events.read` and subscribe to speech and optional reactions.
+
+| Method | Purpose |
+| --- | --- |
+| `sendHello()` | Connect and check capabilities and authorized scopes. |
+| `requestAccess({ scopes: ['avatar.events.read'] })` | Await Desktop approval for avatar events without requesting a REST key. |
+| `getReconnectCredential()` | Read the credential to store securely for reconnection. |
+| `onEvent(name, handler)` | Register a typed [event handler](/docs/public-api/local-websocket/avatar-events/) before subscribing. |
+| `subscribeAvatar(options)` | Request profiles and check which ones Desktop accepted. |
+| `requestAvatarState(options)` | Request a fresh snapshot for the current subscription. |
+| `onBinaryAudio(handler)` | Receive decoded [binary audio frames](/docs/public-api/local-websocket/avatar-audio/) when negotiated. |
+| `close()` | Disconnect and cancel pending requests. |
+
 ## Methods
+
+The following methods belong to `AiliciaClient`.
 
 | Method | Purpose |
 | --- | --- |
 | `sendEvent(content, ttl?)` | Replace the single game context. |
-| `sendIntegrationState(sourceId, content, ttl?)` | Replace one source in the integration block (upcoming SDK/backend release). |
-| `clearIntegrationState(sourceId)` | Remove only that integration source (upcoming SDK/backend release). |
+| `sendIntegrationState(sourceId, content, ttl?)` | Replace one source in the integration block (since 1.7.0). |
+| `clearIntegrationState(sourceId)` | Remove only that integration source (since 1.7.0). |
 | `triggerGeneration(content, options?)` | Trigger an immediate AI response, optionally selecting `STANDARD` or `FAST`, TTS delivery, and a generation TTL. |
 | `listCharacters()` | List characters available to the authenticated streamer. |
 | `setActiveCharacter(characterId)` | Set the active character for the streamer. |
