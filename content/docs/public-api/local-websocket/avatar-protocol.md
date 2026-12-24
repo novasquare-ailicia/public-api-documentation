@@ -4,45 +4,111 @@ type: docs
 weight: 60
 prev: /docs/public-api/local-websocket/capabilities-integration-auth
 next: /docs/public-api/local-websocket/avatar-events
-description: Renderer-neutral protocol for speech lifecycle, mouth animation, expressions, semantic actions, audio, and recovery snapshots.
-summary: Authorize, negotiate, and consume typed avatar profiles over the Desktop WebSocket.
+description: Connect to ai_licia Desktop for speech timing, mouth amplitude, Avatar Reactions, and optional TTS audio.
+summary: Build a speaking indicator, subscribe to reactions, and recover playback state over the local WebSocket.
 ---
 
-`avatar.protocol.v1` carries synchronized avatar intent and optional TTS audio over the existing authenticated Desktop WebSocket. It is renderer-neutral: Unreal, browser avatars, VRM, Live2D, game engines, and physical avatars consume the same contract and keep rig-specific mappings locally.
+Use `avatar.protocol.v1` to follow speech as ai_licia Desktop plays it. A simple portrait can light up with just the **speech lifecycle** profile. You can add brightness changes, reactions, or audio independently.
 
 ## Runtime support
 
-The current Desktop producer supports:
+Desktop 1.14.0 supports the following profiles. Check the subscription response on each connection, since installed versions can differ.
 
-| Profile | Current output |
+| Profile | What Desktop sends |
 | --- | --- |
-| `avatar.speech.lifecycle.v1` | Prepared, started, paused, resumed, and ended utterances |
-| `avatar.mouth.amplitude.v1` | Normalized mouth opening synchronized to playback |
-| `avatar.expression.vrm.v1` | Portable semantic expression state |
-| `avatar.action.semantic.v1` | Portable and namespaced one-shot actions |
-| `avatar.audio.pcm-s16le.v1` | Mono signed 16-bit little-endian PCM |
-| `avatar.audio.opus.v1` | Mono raw Opus packets |
+| `avatar.speech.lifecycle.v1` | Preparation, start, pause, resume, and end of speech |
+| `avatar.mouth.amplitude.v1` | Playback-aligned values from 0 to 1 for mouth movement or glow intensity |
+| `avatar.emotion.v1` | [Avatar Reactions](/docs/public-api/local-websocket/avatar-events/#avatar-reactions) when speech carries a selected emotion |
+| `avatar.audio.pcm-s16le.v1` | Mono signed 16-bit little-endian PCM from streaming TTS |
+| `avatar.audio.opus.v1` | Mono raw Opus packets encoded from streaming TTS |
 
-The v1 contract also reserves `avatar.mouth.viseme-15.v1` and `avatar.mouth.arkit-speech.v1`. Desktop does not currently produce those profiles, so request them as optional and inspect `rejectedProfiles`.
+Desktop accepts `avatar.expression.vrm.v1` and `avatar.action.semantic.v1` for compatibility. Normal speech playback in 1.14.0 does not generate expression or action events from speech tone or gestures. For Avatar Reactions, request `avatar.emotion.v1`.
 
-Expressions and speech actions are emitted only when their source can be correlated with the exact `utteranceId`, `sourceMessageId`, and `audioItemId`. The producer never guesses from text proximity or queue order.
+The v1 schema also defines `avatar.mouth.viseme-15.v1` and `avatar.mouth.arkit-speech.v1`. Desktop 1.14.0 rejects both profiles.
 
 ## Connection and authorization
 
-1. Connect to Desktop and send `hello`.
-2. Read `welcome.capabilities` and require `avatar.protocol.v1`.
-3. Restore or request `avatar.events.read`.
-4. Send `avatar.subscribe`.
-5. Read `avatar.subscribed` and use only its accepted and negotiated values.
-6. Apply the immediately following `avatar.state.snapshot` before processing live state.
+Open `ws://127.0.0.1:51743` on the computer running Desktop. If the user enables Avatar LAN access, a device on the same network can discover `_ailicia-avatar._tcp.local` and connect to its advertised host and port. LAN access is limited to avatar authorization and avatar messages.
 
-Use `ws://127.0.0.1:51743` on the Desktop computer. When the user enables Avatar LAN access, another device can discover `_ailicia-avatar._tcp.local` and connect to the advertised host and port. LAN connections expose only avatar authorization and avatar protocol messages.
+The browser rendering your overlay needs a connection to Desktop. In a cloud renderer, `127.0.0.1` points to the cloud renderer itself. The WebSocket supplies events to your code. Your streaming software determines where the resulting portrait can appear.
+
+Start with a [`hello` message](/docs/public-api/local-websocket/getting-started/) that identifies your integration. Choose a stable client ID and use it in both messages below. On reconnect, include the saved `payload.reconnectCredential` in `hello`.
+
+```json
+{
+  "type": "hello",
+  "payload": {
+    "clientType": "integration",
+    "clientId": "portrait-overlay",
+    "displayName": "Portrait Overlay",
+    "version": "1.0.0"
+  }
+}
+```
+
+Check that the `welcome` message lists `avatar.protocol.v1` in `payload.capabilities`. If `payload.authorizedScopes` includes `avatar.events.read`, [subscribe](#subscribe-and-negotiate) immediately. Otherwise, sign in to Desktop and request only `avatar.events.read`.
+
+```json
+{
+  "type": "request_access",
+  "payload": {
+    "clientId": "portrait-overlay",
+    "displayName": "Portrait Overlay",
+    "requestedScopes": ["avatar.events.read"]
+  }
+}
+```
+
+Wait for [`access_granted`](/docs/public-api/local-websocket/capabilities-integration-auth/) and check `payload.scopes`. Store `payload.reconnectCredential` securely for the next connection. Avatar clients do not need a REST API key.
 
 ## Subscribe and negotiate
 
-Each profile has a `required` flag. An unsupported required profile rejects the complete subscription. Unsupported optional profiles appear in `rejectedProfiles`.
+Send one `avatar.subscribe` with all the profiles you need. A successful subscription replaces the previous one on this socket. An unsupported required profile rejects the whole request. If at least one profile is accepted, unsupported optional profiles appear in `payload.rejectedProfiles`.
 
-This example prefers efficient Opus over binary frames, then falls back to PCM and JSON Base64:
+### Speaking portrait
+
+This request works without an avatar model or audio capture. For a simple on/off glow, you can omit the optional amplitude profile.
+
+```json
+{
+  "type": "avatar.subscribe",
+  "payload": {
+    "requestId": "portrait-1",
+    "protocolVersion": 1,
+    "profiles": [
+      {"id": "avatar.speech.lifecycle.v1", "required": true},
+      {"id": "avatar.mouth.amplitude.v1", "required": false}
+    ]
+  }
+}
+```
+
+Read `payload.acceptedProfiles` in `avatar.subscribed`, then apply the first `avatar.state.snapshot`. Use [speech events](/docs/public-api/local-websocket/avatar-events/#speech-lifecycle) to turn the glow on when playback starts or resumes and off when that utterance pauses or ends. Use amplitude only to vary brightness. A quiet syllable can have zero amplitude while playback is still active.
+
+### Optional reactions
+
+For an expression change alongside the glow, send this subscription **in place of** the previous example. Use a direct JSON WebSocket client that understands the [emotion events](/docs/public-api/local-websocket/avatar-events/#avatar-reactions). Check [SDK coverage](#typed-contract) before using a schema validator.
+
+```json
+{
+  "type": "avatar.subscribe",
+  "payload": {
+    "requestId": "portrait-2",
+    "protocolVersion": 1,
+    "profiles": [
+      {"id": "avatar.speech.lifecycle.v1", "required": true},
+      {"id": "avatar.mouth.amplitude.v1", "required": false},
+      {"id": "avatar.emotion.v1", "required": false}
+    ]
+  }
+}
+```
+
+An accepted profile means Desktop can deliver cues. Subscribing alone does not enable reaction generation for a custom portrait. Keep the speaking indicator working even if no cue arrives.
+
+### Optional audio
+
+Request audio only if your renderer needs the actual sound. This example prefers Opus over binary frames and allows PCM and JSON Base64 as alternatives.
 
 ```json
 {
@@ -53,8 +119,6 @@ This example prefers efficient Opus over binary frames, then falls back to PCM a
     "profiles": [
       {"id": "avatar.speech.lifecycle.v1", "required": true},
       {"id": "avatar.mouth.amplitude.v1", "required": true},
-      {"id": "avatar.expression.vrm.v1", "required": false},
-      {"id": "avatar.action.semantic.v1", "required": false},
       {"id": "avatar.audio.opus.v1", "required": false},
       {"id": "avatar.audio.pcm-s16le.v1", "required": false}
     ],
@@ -78,9 +142,9 @@ This example prefers efficient Opus over binary frames, then falls back to PCM a
 }
 ```
 
-Preference arrays are ordered from most to least preferred. Every mouth profile requested by the client must appear exactly once in `speechDriverPreference`. Every audio format preference must refer to a requested audio profile.
+Preference arrays are ordered from most to least preferred. If you supply `speechDriverPreference`, list each requested mouth profile exactly once. Every audio format preference must refer to a requested audio profile.
 
-The response identifies what the server selected:
+Desktop replies with the selected profiles, transport, and format.
 
 ```json
 {
@@ -93,8 +157,6 @@ The response identifies what the server selected:
     "acceptedProfiles": [
       "avatar.speech.lifecycle.v1",
       "avatar.mouth.amplitude.v1",
-      "avatar.expression.vrm.v1",
-      "avatar.action.semantic.v1",
       "avatar.audio.opus.v1",
       "avatar.audio.pcm-s16le.v1"
     ],
@@ -111,13 +173,13 @@ The response identifies what the server selected:
 }
 ```
 
-If audio preferences are omitted, the server may select a compatible source PCM format. `avatar.audio.prepared` is the authoritative per-stream description, so consumers must read it even when `avatar.subscribed.audioFormat` is present.
+For Opus, include an explicit Opus format in `audioFormatPreference`. Without a format preference, Desktop uses source PCM when available. Read the actual format from `avatar.audio.prepared` for each stream.
 
 See [Avatar Audio](/docs/public-api/local-websocket/avatar-audio) for format and binary framing details.
 
 ## Ordering and identity
 
-Every JSON avatar event contains:
+Every JSON avatar event includes these fields in `payload.data`.
 
 ```json
 {
@@ -131,7 +193,7 @@ Every JSON avatar event contains:
 
 `deliverySequence` belongs to one subscription and is assigned after authorization and profile filtering. A gap means a delivered event was missed. With `binary-v1`, binary audio chunks consume sequence numbers too. A client that observes only JSON messages will therefore see expected gaps and must process binary frames as part of the same sequence.
 
-`utteranceId` joins speech, mouth, expression, action, and audio events for one playback. `audioItemId` joins the audio stream and exact TTS queue item. A changed `avatarSessionId` invalidates earlier transient state.
+`utteranceId` links speech, mouth, audio, and the start of a reaction. `audioItemId` identifies the TTS queue item. Match reaction start and end by `presentationId`. After playback ends, replaying the same utterance creates a fresh presentation ID. Clear transient state when the session or subscription changes.
 
 ## Timing
 
@@ -141,7 +203,7 @@ The v1 playback rate is `1.0`. Evaluate late samples at the current audio-relati
 
 ## Recovery
 
-Desktop sends `avatar.state.snapshot` immediately after a successful subscription. Request another snapshot after reconnecting or detecting a delivery gap:
+On disconnect, clear the glow and any active reaction. Reconnect, authorize, and subscribe again. Desktop sends a [snapshot](/docs/public-api/local-websocket/avatar-events/#state-snapshots) immediately after each successful subscription. If you detect a delivery gap on an open connection, request a fresh snapshot using the current subscription ID.
 
 ```json
 {
@@ -154,11 +216,11 @@ Desktop sends `avatar.state.snapshot` immediately after a successful subscriptio
 }
 ```
 
-The snapshot uses the next delivery sequence for that subscription. A playing snapshot re-anchors the local playback clock when received. It includes persistent expression state but never replays transient semantic actions.
+The snapshot uses the next delivery sequence. Resume timing from `activeUtterance.playbackOffsetMs` when its state is `playing`. Snapshots do not replay missed reactions or audio.
 
 ## Subscription errors
 
-Subscription failures use `avatar.subscription_error`:
+A failed subscription returns `avatar.subscription_error`. For example, requiring an unsupported mouth profile produces this response.
 
 ```json
 {
@@ -176,16 +238,18 @@ Codes are `not_authorized`, `invalid_request`, `unsupported_protocol_version`, `
 
 ## Typed contract
 
-The [`ai_licia-client`](https://github.com/novasquare-ailicia/ai_licia-core/tree/main/packages/ai_licia-client) package is the machine-readable authority. It exports TypeScript discriminated unions, `LocalWebSocketClient`, binary audio decoding, runtime validators, and these schemas:
+The npm release `ai_licia-client@1.6.0` predates the avatar helpers. The [client source at `e6713b1`](https://github.com/novasquare-ailicia/ai_licia-core/tree/e6713b152eda9152789277e8673697c1d8d67872/packages/ai_licia-client) includes the baseline protocol, but its validator rejects `avatar.emotion.v1` even when marked optional. This also affects replies and snapshots listing that profile. For reactions, handle the JSON messages documented here directly.
+
+The baseline definitions and examples are available in the repository.
 
 - [`avatar-protocol.v1.schema.json`](https://github.com/novasquare-ailicia/ai_licia-core/blob/main/packages/ai_licia-client/schema/avatar-protocol.v1.schema.json)
 - [`avatar-integration-auth.v1.schema.json`](https://github.com/novasquare-ailicia/ai_licia-core/blob/main/packages/ai_licia-client/schema/avatar-integration-auth.v1.schema.json)
 - [`avatar-protocol.v1.fixtures.json`](https://github.com/novasquare-ailicia/ai_licia-core/blob/main/packages/ai_licia-client/schema/avatar-protocol.v1.fixtures.json)
 
-Run `npm run simulator:avatar` in that repository for a deterministic baseline, expression, action, and JSON PCM stream at `ws://127.0.0.1:51744`. Use Desktop for live Opus and binary delivery testing.
+The repository’s `npm run simulator:avatar` serves baseline events, expression and action fixtures, and JSON PCM at `ws://127.0.0.1:51744`. Use Desktop to test Avatar Reactions, Opus, and binary delivery.
 
 ## Adapter boundary
 
-Protocol identifiers describe portable intent, not renderer assets. Map expressions to morph targets, semantic actions to animations, and mouth drivers to the local rig inside the adapter. Do not interpret raw tone strings as asset names or apply amplitude, visemes, and ARKit speech coefficients simultaneously.
+Your renderer chooses which image, expression, or animation represents each emotion. Keep the local asset names in your adapter and use one mouth driver at a time.
 
 The [`examples/stackchan-adapter`](https://github.com/novasquare-ailicia/ai_licia-core/tree/main/examples/stackchan-adapter) example consumes this same protocol for a physical avatar. Unreal, VRM, Live2D, and browser integrations should follow the same boundary.

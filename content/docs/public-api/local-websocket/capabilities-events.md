@@ -28,7 +28,7 @@ Fields:
 - `payload.data`: event-specific payload
 
 ## Event: ttsAmplitude
-Emitted while TTS is active to help drive lipsync or visualizers.
+This legacy event reports audio levels on the local computer. For new speaking indicators, use the [Avatar Protocol](/docs/public-api/local-websocket/avatar-protocol/#speaking-portrait) to track the start, pause, resume, and end of each utterance. A quiet sample alone cannot tell you when playback ends.
 
 ```json
 {
@@ -45,7 +45,7 @@ Emitted while TTS is active to help drive lipsync or visualizers.
 
 Payload fields:
 - `soundAmplitudeValue`: number in the range `0..1`
-- `animationId`: optional identifier for the current animation (string or number)
+- `animationId`: identifier for the current animation (string, number, or `null`)
 
 Notes:
 - The event is only delivered to clients that completed the `hello` handshake with `clientType: "integration"`.

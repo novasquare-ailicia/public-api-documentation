@@ -21,10 +21,10 @@ Quick links:
 {{< cards >}}
   {{< card link="/docs/public-api/local-websocket/getting-started" title="Getting Started" subtitle="Connect and request access" >}}
   {{< card link="/docs/public-api/local-websocket/messages" title="Message Reference" subtitle="Handshake and auth messages" >}}
-  {{< card link="/docs/public-api/local-websocket/capabilities-events" title="Capability: Events" subtitle="TTS amplitude stream" >}}
+  {{< card link="/docs/public-api/local-websocket/capabilities-events" title="Capability: Events" subtitle="Legacy TTS amplitude stream" >}}
   {{< card link="/docs/public-api/local-websocket/capabilities-state" title="Capability: State" subtitle="Reserved for future state snapshots" >}}
   {{< card link="/docs/public-api/local-websocket/capabilities-integration-auth" title="Capability: integration.auth" subtitle="Consent + API key flow" >}}
-  {{< card link="/docs/public-api/local-websocket/avatar-protocol" title="Avatar Protocol v1" subtitle="Lifecycle, mouth animation, expressions, actions, and snapshots" >}}
-  {{< card link="/docs/public-api/local-websocket/avatar-events" title="Avatar Event Reference" subtitle="Typed lifecycle, mouth, expression, action, and snapshot events" >}}
+  {{< card link="/docs/public-api/local-websocket/avatar-protocol" title="Avatar Protocol v1" subtitle="Build a speaking portrait, request access, and subscribe" >}}
+  {{< card link="/docs/public-api/local-websocket/avatar-events" title="Avatar Event Reference" subtitle="Speech timing, amplitude, Avatar Reactions, and snapshots" >}}
   {{< card link="/docs/public-api/local-websocket/avatar-audio" title="Avatar Audio" subtitle="PCM, Opus, Base64, and binary-v1 delivery" >}}
 {{< /cards >}}

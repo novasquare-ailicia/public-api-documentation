@@ -10,7 +10,7 @@ summary: Explore the EventSub envelope plus payload schemas for chat, AI message
 
 ## Envelope
 
-All events share the same envelope. Fields marked optional may be omitted if not applicable.
+All events share the same envelope. Fields marked optional may be omitted if not applicable. The example leaves `payload` and `meta` empty to show the envelope structure.
 
 ```json
 {
@@ -26,8 +26,8 @@ All events share the same envelope. Fields marked optional may be omitted if not
   "stream": {
     "id": "st_456"
   },
-  "payload": { /* event-specific body */ },
-  "meta": { /* event-specific metadata */ }
+  "payload": {},
+  "meta": {}
 }
 ```
 
@@ -35,7 +35,7 @@ SSE frames use `event: <type>` and `data: <envelope JSON>`. Keep-alive comments 
 
 Quick jump:
 - [`chat.message`](#chatmessage)
-- [`chat.ai_message`](#chataimessage)
+- [`chat.ai_message`](#chatai_message)
 - [`chat.first_message`](#chatfirst_message)
 - [`ai.thoughts`](#aithoughts)
 - [`ai.tts.generated`](#aittsgenerated)
@@ -103,6 +103,9 @@ SSE `event` equals the `type` field in the envelope (e.g. `chat.message`).
 ```
 
 ### chat.ai_message
+
+The optional `tone` describes the message. For a reaction timed to spoken playback, use [Avatar Reactions](/docs/public-api/local-websocket/avatar-events/#avatar-reactions) on the Desktop WebSocket.
+
 - `id`: message identifier  
 - `username`: AI display name  
 - `message`: text content  
@@ -177,6 +180,9 @@ SSE `event` equals the `type` field in the envelope (e.g. `chat.message`).
 ```
 
 ### ai.tts.generated
+
+This event reports TTS generation. Audio may still be queued or discarded. For a speaking indicator that follows actual Desktop playback, use the [speech lifecycle events](/docs/public-api/local-websocket/avatar-events/#speech-lifecycle).
+
 - `messageId`: associated AI message id  
 - `username`: AI display name  
 - `textToSpeech`: text that will be rendered  

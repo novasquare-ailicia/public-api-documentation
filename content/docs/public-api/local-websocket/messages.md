@@ -9,7 +9,7 @@ summary: Typed message formats for handshake, access requests, and responses.
 ---
 
 ## Envelope
-All messages use the same envelope:
+JSON messages use a `type` and a `payload`.
 
 ```json
 {
@@ -34,7 +34,7 @@ See per-capability details:
 - [Capability: integration.auth](/docs/public-api/local-websocket/capabilities-integration-auth)
 - [Avatar Protocol v1](/docs/public-api/local-websocket/avatar-protocol)
 
-Avatar messages use the same JSON envelope. When an avatar subscription negotiates `binary-v1`, audio chunks are binary WebSocket messages instead; all handshake, subscription, lifecycle, prepared, completed, expression, action, and snapshot messages remain JSON.
+When a subscription negotiates `binary-v1`, only audio chunks use binary WebSocket messages. All other messages, including [speech events and Avatar Reactions](/docs/public-api/local-websocket/avatar-events/), remain JSON.
 
 ## Message Types
 

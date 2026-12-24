@@ -42,7 +42,9 @@ The server responds with supported capabilities. `integration.auth` is present w
 ```
 
 ## 4) Request access
-Send only the scopes you need. Use `rest.full` for the public REST API or `avatar.events.read` for avatar animation state and optional TTS audio.
+For a portrait, avatar, or speech visualizer, request only `avatar.events.read`. Follow the [avatar authorization and subscription example](/docs/public-api/local-websocket/avatar-protocol/#connection-and-authorization) using your own `clientId`. If the `welcome` message already lists that scope in `payload.authorizedScopes`, skip the request and subscribe.
+
+The following example requests `rest.full` for a REST integration.
 
 ```json
 {
@@ -72,7 +74,7 @@ If `rest.full` is approved, you receive the channel API key:
 }
 ```
 
-For `avatar.events.read`, you receive an opaque reconnect credential instead of an API key. Persist it securely and include it as `reconnectCredential` in future `hello` messages. The next `welcome.authorizedScopes` confirms whether access was restored.
+For `avatar.events.read`, you receive an opaque reconnect credential instead of an API key. Store `payload.reconnectCredential` securely and include it in the `payload` of future `hello` messages. Check `payload.authorizedScopes` in the next `welcome` to confirm access.
 
 If the user denies, you receive:
 
@@ -87,12 +89,12 @@ If the user denies, you receive:
 ```
 
 ## 6) Use the granted capability
-Use the API key like any other API key:
+For an avatar grant, send [`avatar.subscribe`](/docs/public-api/local-websocket/avatar-protocol/#subscribe-and-negotiate) on this connection.
+
+For REST access, include the API key in the authorization header of your [REST requests](/docs/public-api/rest/endpoints).
 
 ```shell
 Authorization: Bearer <API_KEY>
 ```
-
-See the [REST endpoints](/docs/public-api/rest/endpoints) for REST access or [Avatar Protocol v1](/docs/public-api/local-websocket/avatar-protocol) for renderer subscriptions.
 
 To revoke REST access, regenerate the API key in dashboard settings. Avatar grants can be revoked individually from the Desktop Integrations page.
